@@ -29,7 +29,7 @@ Ana ekranın internet izni yoktur: hiçbir şey göndermez, hiçbir şey indirme
 
 - Geliştirilen cihaz: **Xiaomi TV Stick 4K 2. nesil (MiTV-AFMU1), Google TV 14**. Başka modellerde denenmedi.
 - Ana ekran, kitaplık, ayarlar ve ekran koruyucu 30 Aralık 2026'da bu cihazda denendi. Buradaki kod, kişisel uygulama listesi dışında stick'te çalışanla aynıdır.
-- Kumandanın Netflix, YouTube ve Prime Video tuşları ağ üzerinden gönderilen tuşlarla denendi; **gerçek kumandanın düğmeleriyle henüz denenmedi**.
+- Kumandanın Netflix, YouTube ve Prime Video tuşları gerçek kumandayla denendi; üçü de çalışıyor.
 - Ayarların bazı alt sayfaları (Wi-Fi şifresi, çözünürlük, güç menüsü gibi) Android'in kendi sayfalarıdır; onların görünümü değişmez.
 - **Temizle, uygulamaları hızlandırmaz.** Bellek dolduğunda ağırlaşan cihazı rahatlatır. Kapatılan uygulama bir sonraki açılışta biraz daha geç açılır.
 - Metinler Türkçe ve İngilizce tamdır. Öteki dillerde yeni ekranlar İngilizce görünür.
@@ -166,7 +166,7 @@ An ad-free home screen and a redesigned settings screen for the Xiaomi TV Stick,
 
 - Developed on the **Xiaomi TV Stick 4K 2nd gen (MiTV-AFMU1), Google TV 14**. Other models are untested.
 - The home screen, app library, settings and clock screensaver were tried on that stick on 30 December 2026. The code here is what runs on it, apart from a personal app list.
-- The remote's Netflix, YouTube and Prime Video keys were tried with key presses sent over the network, **not yet with the buttons of the real remote**.
+- The Netflix, YouTube and Prime Video buttons were tried on the real remote, and all three work.
 - Some pages under Settings (Wi-Fi password, resolution, the power menu) are Android's own and keep their look.
 - The screensaver is one clock inside a ring of 60 marks that counts the seconds. It has to be [selected with one command](#ekran-koruyucu).
 - "Clean up" closes background apps to free memory. It does not make apps faster.
