@@ -32,7 +32,6 @@ import android.view.animation.OvershootInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
@@ -673,7 +672,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 ((Activity) ctx).overridePendingTransition(R.anim.app_open_enter, R.anim.app_open_exit);
             }
         } catch (Exception ex) {
-            Toast.makeText(ctx, ctx.getString(R.string.cant_open, e.label), Toast.LENGTH_SHORT).show();
+            Notice.show(ctx, ctx.getString(R.string.cant_open, e.label), false);
         }
     }
 
@@ -757,6 +756,13 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             int lo = Math.min(from, to), hi = Math.max(from, to);
             notifyItemRangeChanged(lo, hi - lo + 1);
         }
+    }
+
+    /** The packages on Home, in the order of their tiles. */
+    List<String> packagesInOrder() {
+        List<String> packages = new ArrayList<>();
+        for (Entry entry : items) packages.add(entry.pkg);
+        return packages;
     }
 
     /** Stable key for the app at a position (its component), or null. */

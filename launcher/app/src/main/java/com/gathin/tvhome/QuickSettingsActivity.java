@@ -3,109 +3,118 @@ package com.gathin.tvhome;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
-import android.graphics.drawable.GradientDrawable;
+import android.content.res.ColorStateList;
 import android.net.ConnectivityManager;
 import android.net.NetworkCapabilities;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.Settings;
 import android.text.format.Formatter;
-import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.DecelerateInterpolator;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
-import android.widget.Toast;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * The panel the remote's Settings button opens when {@code settings_key_panel} is on (HomeKeyService):
- * and the on-screen Settings button with {@code settings_button_panel}: a sheet of grouped rows at the
- * end edge, over Home or whatever app is playing. Translucent and in a task of its own, so the app behind keeps running and Back returns to it. Pressing Settings again
- * closes the panel.
+ * The panel the remote's Settings button opens when {@code settings_key_panel} is on (HomeKeyService), and the
+ * on-screen Settings button with {@code settings_button_panel}: a sheet at the end edge, over Home or whatever app is
+ * playing, in the look of All settings. Two cards tell how the connection and the storage stand; every card and row
+ * leads into its section of All settings. Translucent and in a task of its own, so the app behind keeps running and
+ * Back returns to it. Pressing Settings again closes the panel.
  */
 public final class QuickSettingsActivity extends Activity {
+    private final List<View> stops = new ArrayList<>();
+    private int cards, at, lastCard;
+    private boolean rtl;
+    private TextView hint;
+
     @Override
     protected void attachBaseContext(android.content.Context base) {
         super.attachBaseContext(LauncherLocale.wrap(base));   // locale
     }
 
-
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_quick_settings);
-        View panel = findViewById(R.id.panel);
-        boolean rtl = getResources().getBoolean(R.bool.rtl_menu_bar);
-        if (rtl) {
-            android.widget.FrameLayout.LayoutParams position =
-                    (android.widget.FrameLayout.LayoutParams) panel.getLayoutParams();
-            position.gravity = Gravity.CENTER_VERTICAL | Gravity.LEFT;
-            int inset = position.getMarginEnd();
-            position.setMarginEnd(0);
-            position.setMargins(inset, position.topMargin, 0, position.bottomMargin);
-            panel.setLayoutParams(position);
-        }
-        findViewById(R.id.scrim).setOnClickListener(v -> finish());
+        rtl = getResources().getBoolean(R.bool.rtl_menu_bar);
+        View scrim = findViewById(R.id.scrim);
+        scrim.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        scrim.setOnClickListener(v -> finish());
+        hint = findViewById(R.id.rowHint);
         LinearLayout rows = findViewById(R.id.rows);
 
+        LinearLayout line = new LinearLayout(this);
+        rows.addView(line, new LinearLayout.LayoutParams(-1, -2));
+        NetworkCapabilities now = connection();
+        boolean wired = now != null && now.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET);
+        addCard(line, wired ? R.drawable.ic_line_globe : R.drawable.ic_line_wifi,
+                wired ? R.string.quick_wired : R.string.quick_network, R.string.all_network_about,
+                AllSettingsActivity.connection(this, now), AllSettingsActivity.Section.NETWORK);
+        long total = Environment.getDataDirectory().getTotalSpace(), free = Environment.getDataDirectory().getUsableSpace();
+        View storage = addCard(line, R.drawable.ic_line_storage, R.string.quick_storage, R.string.all_storage_about,
+                getString(R.string.quick_storage_free, Formatter.formatShortFileSize(this, free)),
+                AllSettingsActivity.Section.STORAGE);
+        ProgressBar bar = storage.findViewById(R.id.meter);
+        bar.setProgress(AllSettingsActivity.share(total - free, total));
+        bar.setVisibility(View.VISIBLE);
+        cards = stops.size();
+
+        LinearLayout group = addGroup(rows);
         // After a firmware update took Home or the remote's keys away; hidden while both are as they should be.
-        boolean home = StockHomeWatch.isHome(this), keys = StockHomeWatch.helper() != null;
-        LinearLayout group;
-        if (!home || !keys) {
-            group = addGroup(rows);
-            if (!home) addRow(group, R.drawable.ic_home_settings, 0xFFD9453B, R.string.all_repair_home, null,
-                    new Intent(this, HomeSettingsActivity.class));
-            if (!keys) addRow(group, R.drawable.ic_remote, 0xFFD9453B, R.string.all_repair_keys, null,
-                    SystemSettings.intent(this, Settings.ACTION_ACCESSIBILITY_SETTINGS));
+        View repair = null;
+        if (!StockHomeWatch.isHome(this)) repair = alert(addRow(group, R.drawable.ic_line_home, R.string.all_repair_home,
+                R.string.quick_repair_home, null, new Intent(this, HomeSettingsActivity.class)));
+        if (StockHomeWatch.helper() == null) {
+            View keys = alert(addRow(group, R.drawable.ic_line_remote, R.string.all_repair_keys,
+                    R.string.quick_repair_keys, null, SystemSettings.intent(this, Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+            if (repair == null) repair = keys;
         }
-        group = addGroup(rows);
-        addRow(group, R.drawable.ic_wifi, 0xFF0A84FF, R.string.quick_network, networkState(),
-                SystemSettings.intent(this, Settings.ACTION_WIFI_SETTINGS));
-        addRow(group, R.drawable.ic_picture, 0xFF5E5CE6, R.string.quick_display_sound, null,
-                SystemSettings.known(this, Settings.ACTION_SOUND_SETTINGS));
-        Intent pairing = SystemSettings.known(this, SystemSettings.ACTION_CONNECT_INPUT);
-        addRow(group, R.drawable.ic_remote, 0xFF636366, R.string.quick_accessories, null,
-                pairing != null ? pairing : SystemSettings.intent(this, Settings.ACTION_SETTINGS));
-
-        group = addGroup(rows);
-        // Through Home, so it rebuilds with the new choices when Launcher settings closes.
-        addRow(group, R.drawable.ic_home_settings, 0xFF30A2B8, R.string.quick_home, null,
-                new Intent(this, MainActivity.class).setAction(MainActivity.ACTION_LAUNCHER_SETTINGS));
-        addRow(group, R.drawable.ic_apps, 0xFFE8890C, R.string.quick_apps, null,
-                SystemSettings.intent(this, Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS));
-        addRow(group, R.drawable.ic_storage, 0xFF8E5BD6, R.string.quick_storage, freeStorage(),
-                SystemSettings.known(this, Settings.ACTION_INTERNAL_STORAGE_SETTINGS));
-
-        group = addGroup(rows);
-        addRow(group, R.drawable.ic_update, 0xFF2AA84A, R.string.quick_update, null,
-                SystemSettings.known(this, SystemSettings.ACTION_SYSTEM_UPDATE));
-        addRow(group, R.drawable.ic_settings, 0xFF636366, R.string.quick_all, null,
-                // Always from its first page, not the one that was open when Home was last pressed.
-                new Intent(this, AllSettingsActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK));
-
-        ((ViewGroup) rows.getChildAt(0)).getChildAt(0).requestFocus();
-        if (getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE).getBoolean("animations", true)) {
-            panel.setAlpha(0f);
-            panel.setTranslationX((rtl ? -28 : 28) * getResources().getDisplayMetrics().density);
-            panel.animate().alpha(1f).translationX(0f).setDuration(170)
-                    .setInterpolator(new DecelerateInterpolator(1.8f)).withLayer();
+        addRow(group, R.drawable.ic_line_tv, R.string.quick_display_sound, R.string.all_display_about,
+                AllSettingsActivity.resolution(this), AllSettingsActivity.Section.DISPLAY);
+        addRow(group, R.drawable.ic_line_remote, R.string.quick_accessories, R.string.all_accessories_about,
+                null, AllSettingsActivity.Section.REMOTE);
+        addRow(group, R.drawable.ic_line_home, R.string.quick_home, R.string.all_home_about,
+                null, AllSettingsActivity.Section.HOME);
+        addRow(group, R.drawable.ic_line_apps, R.string.quick_apps, R.string.quick_apps_about,
+                null, AllSettingsActivity.Section.APPS);
+        if (SystemSettings.known(this, SystemSettings.ACTION_SYSTEM_UPDATE) != null) {
+            addRow(group, R.drawable.ic_line_update, R.string.quick_update, R.string.all_update_hint,
+                    AllSettingsActivity.patch(this, "LLLL yyyy"), AllSettingsActivity.Section.SYSTEM);
         }
+        addRow(addGroup(rows), R.drawable.ic_line_settings, R.string.quick_all, R.string.quick_all_about,
+                null, (AllSettingsActivity.Section) null);
+
+        (repair != null ? repair : stops.get(0)).requestFocus();
+        ChoiceSheet.slideIn(this, findViewById(R.id.panel), rtl);
     }
 
-    /** What carries the connection now: Wi-Fi, a cable, or nothing. */
-    private String networkState() {
+    /** The same way through cards and rows as in All settings. */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        int key = event.getKeyCode();
+        if (key < KeyEvent.KEYCODE_DPAD_UP || key > KeyEvent.KEYCODE_DPAD_RIGHT) return super.dispatchKeyEvent(event);
+        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            if (rtl && key == KeyEvent.KEYCODE_DPAD_LEFT) key = KeyEvent.KEYCODE_DPAD_RIGHT;
+            else if (rtl && key == KeyEvent.KEYCODE_DPAD_RIGHT) key = KeyEvent.KEYCODE_DPAD_LEFT;
+            int next = SettingsFocus.next(key, at, cards, stops.size(), lastCard);
+            if (next != SettingsFocus.SECTIONS && next != at) {
+                if (at < cards) lastCard = at;
+                stops.get(next).requestFocus();
+            }
+        }
+        return true;
+    }
+
+    private NetworkCapabilities connection() {
         ConnectivityManager cm = getSystemService(ConnectivityManager.class);
-        NetworkCapabilities now = cm == null ? null : cm.getNetworkCapabilities(cm.getActiveNetwork());
-        if (now == null) return getString(R.string.offline);
-        return getString(now.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
-                ? R.string.quick_wired : R.string.connected);
-    }
-
-    private String freeStorage() {
-        long free = Environment.getDataDirectory().getUsableSpace();
-        return free <= 0 ? null : getString(R.string.quick_storage_free, Formatter.formatShortFileSize(this, free));
+        return cm == null ? null : cm.getNetworkCapabilities(cm.getActiveNetwork());
     }
 
     /** Settings pressed again while the panel is up. */
@@ -127,36 +136,65 @@ public final class QuickSettingsActivity extends Activity {
     private LinearLayout addGroup(LinearLayout rows) {
         LinearLayout group = new LinearLayout(this);
         group.setOrientation(LinearLayout.VERTICAL);
-        group.setBackgroundResource(R.drawable.settings_group_bg);
-        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        place.topMargin = (int) (12 * getResources().getDisplayMetrics().density);
+        group.setBackgroundResource(R.drawable.pane_glass);
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, -2);
+        place.topMargin = dp(10);
         rows.addView(group, place);
         return group;
     }
 
-    /** A row that opens target; no row where the TV has no such page (target null). */
-    private void addRow(LinearLayout group, int icon, int colour, int title, String state, Intent target) {
-        if (target == null) return;
-        View row = getLayoutInflater().inflate(R.layout.item_setting, group, false);
-        ImageView image = row.findViewById(R.id.icon);
-        image.setImageResource(icon);
-        GradientDrawable square = new GradientDrawable();
-        square.setColor(colour);
-        square.setCornerRadius(7 * getResources().getDisplayMetrics().density);
-        image.setBackground(square);
-        ((TextView) row.findViewById(R.id.title)).setText(title);
-        TextView status = row.findViewById(R.id.status);
-        if (state != null) status.setText(state);
-        else status.setVisibility(View.GONE);
-        row.setOnClickListener(v -> {
+    private View addCard(LinearLayout line, int icon, int name, int about, String state, AllSettingsActivity.Section to) {
+        View card = getLayoutInflater().inflate(R.layout.item_panel_card, line, false);
+        if (line.getChildCount() > 0) ((LinearLayout.LayoutParams) card.getLayoutParams()).setMarginStart(dp(10));
+        line.addView(card);
+        return stop(card, icon, name, about, state, AllSettingsActivity.to(this, to));
+    }
+
+    private View addRow(LinearLayout group, int icon, int name, int about, String state, AllSettingsActivity.Section to) {
+        return addRow(group, icon, name, about, state, AllSettingsActivity.to(this, to));
+    }
+
+    private View addRow(LinearLayout group, int icon, int name, int about, String state, Intent target) {
+        if (group.getChildCount() > 0) group.addView(AllSettingsActivity.divider(this, 47));
+        View row = getLayoutInflater().inflate(R.layout.item_pane_row, group, false);
+        row.getLayoutParams().height = dp(42);
+        row.findViewById(R.id.arrow).setVisibility(View.VISIBLE);
+        row.setFocusable(true);
+        group.addView(row);
+        return stop(row, icon, name, about, state, target);
+    }
+
+    private static View alert(View row) {
+        ((ImageView) row.findViewById(R.id.icon)).setImageTintList(ColorStateList.valueOf(0xFFFF8A80));
+        return row;
+    }
+
+    private View stop(View view, int icon, int name, int about, String state, Intent target) {
+        ((ImageView) view.findViewById(R.id.icon)).setImageResource(icon);
+        ((TextView) view.findViewById(R.id.title)).setText(name);
+        TextView status = view.findViewById(R.id.status);
+        status.setText(state);
+        status.setVisibility(state == null ? View.GONE : View.VISIBLE);
+        int stop = stops.size();
+        stops.add(view);
+        view.setOnFocusChangeListener((v, focused) -> {
+            if (((ViewGroup) v.getParent()).getBackground() != null) AllSettingsActivity.dividers(v, focused);
+            if (!focused) return;
+            at = stop;
+            hint.setText(about);
+        });
+        view.setOnClickListener(v -> {
             try {
                 startActivity(target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                finish();
             } catch (ActivityNotFoundException | SecurityException e) {
-                Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
+                Notice.show(this, R.string.not_available, false);
             }
-            finish();
         });
-        group.addView(row);
+        return view;
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 }

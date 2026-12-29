@@ -45,7 +45,6 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextClock;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import java.text.Collator;
 import java.time.LocalDate;
@@ -84,7 +83,10 @@ public final class AllSettingsActivity extends Activity {
     /** How far down the page (from the pane's top, dp) a focused row may reach: the rest is lost on a TV that overscans. */
     private static final int LOWEST = 369;
 
-    private enum Section {
+    /** The section to open, by name; its first stop then has the focus. */
+    private static final String OPEN = "open";
+
+    enum Section {
         NETWORK(R.drawable.ic_line_wifi, R.string.all_network, R.string.all_network_about),
         DISPLAY(R.drawable.ic_line_tv, R.string.quick_display_sound, R.string.all_display_about),
         HOME(R.drawable.ic_line_home, R.string.quick_home, R.string.all_home_about),
@@ -195,6 +197,13 @@ public final class AllSettingsActivity extends Activity {
     private String clockFormat;
     private boolean animations, effects;
 
+    /** All settings at one of its sections, or with the focus in the list of them (null). Always a fresh page. */
+    static Intent to(Context from, Section section) {
+        Intent page = new Intent(from, AllSettingsActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        return section == null ? page : page.putExtra(OPEN, section.name());
+    }
+
     @Override
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(LauncherLocale.wrap(base));   // locale
@@ -216,6 +225,11 @@ public final class AllSettingsActivity extends Activity {
         // After an update took Home or the remote's keys away, open where that is put right.
         if (!StockHomeWatch.isHome(this)) section = Section.HOME;
         else if (StockHomeWatch.helper() == null) section = Section.REMOTE;
+        String asked = getIntent().getStringExtra(OPEN);
+        if (asked != null) {
+            section = Section.valueOf(asked);
+            at = 0;
+        }
         if (state != null) {
             section = Section.values()[state.getInt(STATE_SECTION)];
             at = state.getInt(STATE_STOP);
@@ -391,7 +405,7 @@ public final class AllSettingsActivity extends Activity {
             group.setOrientation(LinearLayout.VERTICAL);
             group.setBackgroundResource(R.drawable.pane_glass);
             for (Item row : rows) {
-                if (group.getChildCount() > 0) group.addView(divider(row.app != null));
+                if (group.getChildCount() > 0) group.addView(divider(this, row.app != null ? 73 : 47));
                 place(row, group, R.layout.item_pane_row);
             }
             pane.addView(group, new LinearLayout.LayoutParams(-1, -2));
@@ -404,12 +418,14 @@ public final class AllSettingsActivity extends Activity {
         else sections[section.ordinal()].requestFocus();
     }
 
-    private View divider(boolean wide) {
-        View line = new View(this);
+    /** The line between two rows, from start (dp): under the names, not under the pictures. */
+    static View divider(Context context, int start) {
+        float density = context.getResources().getDisplayMetrics().density;
+        View line = new View(context);
         line.setBackgroundColor(0x24A9C1FF);
-        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1, dp(1));
-        size.setMarginStart(dp(wide ? 73 : 47));
-        size.setMarginEnd(dp(14));
+        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1, Math.round(density));
+        size.setMarginStart(Math.round(start * density));
+        size.setMarginEnd(Math.round(14 * density));
         line.setLayoutParams(size);
         return line;
     }
@@ -454,7 +470,7 @@ public final class AllSettingsActivity extends Activity {
     }
 
     /** The lines above and below a focused row give way to its blue. */
-    private static void dividers(View row, boolean focused) {
+    static void dividers(View row, boolean focused) {
         if (!(row.getParent() instanceof ViewGroup)) return;
         ViewGroup group = (ViewGroup) row.getParent();
         int place = group.indexOfChild(row);
@@ -517,7 +533,7 @@ public final class AllSettingsActivity extends Activity {
             try {
                 startActivity(target);
             } catch (ActivityNotFoundException | SecurityException e) {
-                Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
+                Notice.show(this, R.string.not_available, false);
             }
         });
     }
@@ -534,9 +550,8 @@ public final class AllSettingsActivity extends Activity {
         NetworkCapabilities now = cm.getNetworkCapabilities(cm.getActiveNetwork());
         WifiInfo wifi = wifi(now);
         boolean wired = now != null && now.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET);
-        String band = band(wifi);
         card(wired ? R.drawable.ic_line_globe : R.drawable.ic_line_wifi, wired ? R.string.quick_wired : R.string.quick_network)
-                .says(getString(now == null ? R.string.offline : R.string.connected) + (band == null ? "" : ", " + band));
+                .says(connection(this, now));
         if (wifi != null && wifi.getLinkSpeed() > 0)
             card(R.drawable.ic_line_speed, R.string.all_link_speed).says(wifi.getLinkSpeed() + " Mbps");
         String address = address(cm.getLinkProperties(cm.getActiveNetwork()));
@@ -551,9 +566,9 @@ public final class AllSettingsActivity extends Activity {
         Intent page = SystemSettings.known(this, Settings.ACTION_SOUND_SETTINGS);
         Display screen = getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY);
         Display.Mode mode = screen.getMode();
-        int lines = Math.min(mode.getPhysicalHeight(), mode.getPhysicalWidth());
+        int lines = lines(mode);
         Item size = card(0, R.string.all_resolution, page).hint(R.string.all_resolution_hint)
-                .says((lines >= 2160 ? "4K" : lines + "p") + ", " + Math.round(mode.getRefreshRate()) + " Hz");
+                .says(resolution(this));
         size.badge = lines >= 2160 ? "4K" : lines >= 720 ? "HD" : "SD";
         Item range = card(0, R.string.all_hdr, page).hint(R.string.all_hdr_hint).says(hdr(screen, mode));
         range.badge = "HDR";
@@ -690,7 +705,7 @@ public final class AllSettingsActivity extends Activity {
     }
 
     private void systemSection() {
-        String patch = patch("LLLL yyyy");
+        String patch = patch(this, "LLLL yyyy");
         card(R.drawable.ic_line_update, R.string.quick_update, SystemSettings.known(this, SystemSettings.ACTION_SYSTEM_UPDATE))
                 .hint(R.string.all_update_hint).says(patch == null ? null : getString(R.string.all_last_patch, patch));
         AccessibilityService helper = StockHomeWatch.helper();
@@ -717,7 +732,7 @@ public final class AllSettingsActivity extends Activity {
     private void aboutSection() {
         card(R.drawable.ic_line_device, R.string.all_model).says(Build.MODEL);
         card(R.drawable.ic_line_info, R.string.all_android).says(Build.VERSION.RELEASE);
-        String patch = patch("d MMMM yyyy");
+        String patch = patch(this, "d MMMM yyyy");
         if (patch != null) card(R.drawable.ic_line_shield, R.string.all_patch).says(patch);
         row(R.drawable.ic_line_name, R.string.all_device_name, SystemSettings.known(this, DEVICE_NAME))
                 .hint(R.string.all_device_name_hint)
@@ -733,7 +748,7 @@ public final class AllSettingsActivity extends Activity {
         ConnectivityManager cm = getSystemService(ConnectivityManager.class);
         NetworkCapabilities now = cm.getNetworkCapabilities(cm.getActiveNetwork());
         boolean wired = now != null && now.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET);
-        String band = band(wifi(now));
+        String band = band(this, wifi(now));
         ((ImageView) findViewById(R.id.networkIcon))
                 .setImageResource(wired ? R.drawable.ic_line_globe : R.drawable.ic_line_wifi);
         ((TextView) findViewById(R.id.networkState)).setText(now == null ? getString(R.string.offline)
@@ -752,10 +767,27 @@ public final class AllSettingsActivity extends Activity {
                 ? (WifiInfo) now.getTransportInfo() : null;
     }
 
-    private String band(WifiInfo wifi) {
+    /** "Connected, 5 GHz", or that there is no connection. */
+    static String connection(Context context, NetworkCapabilities now) {
+        String band = band(context, wifi(now));
+        return context.getString(now == null ? R.string.offline : R.string.connected) + (band == null ? "" : ", " + band);
+    }
+
+    private static int lines(Display.Mode mode) {
+        return Math.min(mode.getPhysicalHeight(), mode.getPhysicalWidth());
+    }
+
+    /** The picture sent to the TV: "1080p, 60 Hz". */
+    static String resolution(Context context) {
+        Display.Mode mode = context.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY).getMode();
+        int lines = lines(mode);
+        return (lines >= 2160 ? "4K" : lines + "p") + ", " + Math.round(mode.getRefreshRate()) + " Hz";
+    }
+
+    private static String band(Context context, WifiInfo wifi) {
         int mhz = wifi == null ? 0 : wifi.getFrequency();
         return mhz <= 0 ? null : mhz > 5900 ? "6 GHz" : mhz > 4900 ? "5 GHz"
-                : "2.4 GHz".replace('.', java.text.DecimalFormatSymbols.getInstance(locale()).getDecimalSeparator());
+                : "2.4 GHz".replace('.', java.text.DecimalFormatSymbols.getInstance(locale(context)).getDecimalSeparator());
     }
 
     private static String address(LinkProperties link) {
@@ -826,9 +858,9 @@ public final class AllSettingsActivity extends Activity {
         return tv != null ? tv : pm.getLaunchIntentForPackage(pkg);
     }
 
-    private String patch(String pattern) {
+    static String patch(Context context, String pattern) {
         try {
-            return LocalDate.parse(Build.VERSION.SECURITY_PATCH).format(DateTimeFormatter.ofPattern(pattern, locale()));
+            return LocalDate.parse(Build.VERSION.SECURITY_PATCH).format(DateTimeFormatter.ofPattern(pattern, locale(context)));
         } catch (DateTimeParseException unknown) {
             return null;
         }
@@ -845,7 +877,7 @@ public final class AllSettingsActivity extends Activity {
                 Formatter.formatShortFileSize(this, total));
     }
 
-    private static int share(long used, long total) {
+    static int share(long used, long total) {
         return total <= 0 ? 0 : (int) (used * 1000 / total);
     }
 
@@ -856,7 +888,11 @@ public final class AllSettingsActivity extends Activity {
     }
 
     private Locale locale() {
-        return getResources().getConfiguration().getLocales().get(0);
+        return locale(this);
+    }
+
+    private static Locale locale(Context context) {
+        return context.getResources().getConfiguration().getLocales().get(0);
     }
 
     private int dp(int value) {
@@ -869,6 +905,7 @@ public final class AllSettingsActivity extends Activity {
     private void loadApps() {
         PackageManager pm = getPackageManager();
         String self = getPackageName(), settings = "com.android.tv.settings";
+        Map<String, String> names = config.appLabels;
         Collator order = Collator.getInstance(locale());
         loader.execute(() -> {
             List<App> found = new ArrayList<>();
@@ -880,8 +917,8 @@ public final class AllSettingsActivity extends Activity {
                     ApplicationInfo info = entry.activityInfo.applicationInfo;
                     if (kind.equals(Intent.CATEGORY_LAUNCHER) && (info.flags & ApplicationInfo.FLAG_SYSTEM) != 0) continue;
                     if (!seen.add(info.packageName)) continue;
-                    String label;
-                    try {
+                    String label = names.get(info.packageName);
+                    if (label == null) try {
                         label = Cards.cleanLabel(String.valueOf(info.loadLabel(pm)), info.packageName);
                     } catch (RuntimeException unavailable) {
                         label = info.packageName;

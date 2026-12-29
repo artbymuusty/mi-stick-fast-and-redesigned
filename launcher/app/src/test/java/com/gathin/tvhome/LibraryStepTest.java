@@ -6,7 +6,7 @@ import android.view.KeyEvent;
 
 import org.junit.Test;
 
-/** Where the arrows go in the app library: 8 apps not on Home (rows of 6 and 2), then 13 on Home. */
+/** Where the arrows go in the app library: 8 apps on Home (rows of 6 and 2), then 13 others. */
 public class LibraryStepTest {
     private static int from(int app, int key) {
         return AppLibraryDialog.step(app, key, 8, 21, 6);

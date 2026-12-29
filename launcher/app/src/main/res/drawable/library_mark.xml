@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App library, while editing: activated is on Home, a green tick; otherwise a grey cross. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_activated="true">
+        <layer-list>
+            <item><shape android:shape="oval"><solid android:color="#FF30B852" /></shape></item>
+            <item android:drawable="@drawable/ic_mark_tick" android:width="13dp" android:height="13dp" android:gravity="center" />
+        </layer-list>
+    </item>
+    <item>
+        <layer-list>
+            <item><shape android:shape="oval"><solid android:color="#FF5B5B60" /></shape></item>
+            <item android:drawable="@drawable/ic_mark_cross" android:width="13dp" android:height="13dp" android:gravity="center" />
+        </layer-list>
+    </item>
+</selector>

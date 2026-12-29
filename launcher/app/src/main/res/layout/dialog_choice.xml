@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One choice out of a list (ChoiceSheet), in the look of the settings panel. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/scrim"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/pane_scrim">
+
+    <LinearLayout
+        android:id="@+id/panel"
+        android:layout_width="393dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical|end"
+        android:layout_marginTop="16dp"
+        android:layout_marginEnd="27dp"
+        android:layout_marginBottom="16dp"
+        android:orientation="vertical"
+        android:background="@drawable/pane_sheet"
+        android:clickable="true"
+        android:padding="16dp">
+
+        <TextView
+            android:id="@+id/title"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityHeading="true"
+            android:textColor="#FFFFFFFF"
+            android:textSize="22.5sp"
+            android:fontFamily="@string/font_display_bold"
+            android:letterSpacing="-0.02"
+            android:singleLine="true" />
+
+        <TextView
+            android:id="@+id/rowHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:layout_marginBottom="10dp"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:textColor="#FFA3B0C9"
+            android:textSize="14sp"
+            android:fontFamily="@string/font_regular"
+            android:letterSpacing="-0.005"
+            android:ellipsize="end"
+            android:maxLines="3" />
+
+        <ScrollView
+            android:id="@+id/scroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/rows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </ScrollView>
+    </LinearLayout>
+</FrameLayout>

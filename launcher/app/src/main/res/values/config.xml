@@ -92,6 +92,7 @@
 
     <!-- A tile's name instead of the app's own: "package=Name". It also shows above the dock. -->
     <string-array name="app_labels">
+        <item>com.android.vending=Google Play Store</item>
     </string-array>
     <!-- A tile's artwork instead of the app's banner: "package=drawable", a banner_* drawable bundled with the
          launcher (res/drawable). banner_tv is a magenta field with the Live TV glyph. -->
@@ -499,6 +500,7 @@
          hidden_apps and offers it as "Add to Home" anyway. Empty (off) by default, so existing setups
          change nothing. -->
     <string-array name="library_excluded_apps" translatable="false">
+        <item>com.android.tv.settings</item>
     </string-array>
 
     <!-- Module cards: an app that declares a card (docs/specs/card.md) can stand in for its tile with its own
@@ -588,10 +590,10 @@
     <bool name="clock_wallpaper">false</bool>
     <!-- How dark that wallpaper is behind the clock, 0 to 90 %. Can also be set with "clock_wallpaper_dim". -->
     <integer name="clock_wallpaper_dim">50</integer>
-    <!-- The clock screensaver's slow coloured glow behind the clock. false leaves the clock and date alone on plain black
-         (OLED panels); they still move every minute. Ignored while clock_wallpaper shows a picture. Can also be set
+    <!-- The clock screensaver's slow coloured glow behind the clock. false leaves the clock alone on plain black
+         (OLED panels); it still moves a little every minute. Ignored while clock_wallpaper shows a picture. Can also be set
          with "clock_glow" in a theme. -->
-    <bool name="clock_glow">true</bool>
+    <bool name="clock_glow">false</bool>
     <!-- Shape of the glow behind the focused app, in its colour: radial (a soft glow, the default) or horizon (the
          colour washes down from the top edge and fades to black, brightest along the top). The cinematic shelf
          keeps its own glow. Can also be set with "glow_style": "horizon" in a theme's config.json. -->

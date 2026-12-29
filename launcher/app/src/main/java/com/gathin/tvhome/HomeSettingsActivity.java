@@ -5,7 +5,6 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.os.Bundle;
 import android.provider.Settings;
-import android.widget.Toast;
 
 /** Lets the user change HOME through the system UI, without shell or privileged permissions. The picker is translucent
  *  on Android 14 (permissioncontroller), so this stays behind it as a black backdrop: over Home, its text sat on the
@@ -24,10 +23,9 @@ public class HomeSettingsActivity extends Activity {
         if (state != null) { left = true; return; }
         try {
             startActivity(new Intent(Settings.ACTION_HOME_SETTINGS));
-            Toast.makeText(this, R.string.home_settings_help, Toast.LENGTH_LONG).show();
+            Notice.stay(this, R.string.home_settings_help);
         } catch (ActivityNotFoundException | SecurityException unavailable) {
-            Toast.makeText(this, R.string.not_available, Toast.LENGTH_LONG).show();
-            finish();
+            Notice.stay(this, R.string.not_available);   // on this empty page, until Back
         }
     }
 

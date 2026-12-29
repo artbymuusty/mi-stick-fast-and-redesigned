@@ -6,17 +6,20 @@ Xiaomi TV Stick için reklamsız, sade bir ana ekran ve baştan tasarlanmış bi
 
 ![Ayarlar, Ekran ve ses bölümü](gorsel/ayarlar-ekran-ve-ses.png)
 ![Ayarlar, Ana ekran bölümü](gorsel/ayarlar-ana-ekran.png)
+![Ekran koruyucu: çevresinde saniyeleri sayan bir halka olan saat](gorsel/ekran-koruyucu-saat.png)
 
-*Görüntüler tasarım taslağından; televizyondaki uygulama bu taslağa göre yazıldı.*
+*Görüntüler stick'in kendisinden alındı.*
 
 ## Neler var
 
 - **Ana ekran:** yalnızca senin uygulamaların. Öneri, reklam ve sponsorlu satır yok.
 - **Düzenle:** kalem düğmesiyle uygulamaları istediğin sıraya diz.
+- **Uygulama kitaplığı:** kurulu bütün uygulamalar tek ekranda. Düzenle'ye basınca yeşil tik koydukların ana ekrana gelir, çarpılılar yalnızca kitaplıkta kalır.
 - **Temizle:** arka planda bekleyen uygulamaları kapatır, belleği boşaltır.
 - **Ekran yansıtma:** kurulu yansıtma uygulaman için üst çubukta ayrı bir düğme.
 - **Ayarlar paneli:** kumandanın ayar tuşuyla açılan küçük panel; ağ, bellek, depolama ve güncelleme tek bakışta.
 - **Tüm ayarlar:** dokuz bölümlü yeni ekran. Solda bölümler, sağda o anki durum ve değiştirebileceklerin.
+- **Ekran koruyucu:** siyah zeminde tek bir saat, çevresinde saniyeleri sayan 60 çizgi. Ekranda iz kalmasın diye dakikada bir yavaşça yer değiştirir. [Seçmek için bir komut](#ekran-koruyucu) gerekir.
 - **Kumanda tuşları:** Netflix, YouTube ve Prime Video tuşları çalışmaya devam eder.
 - **Güncelleme koruması:** bir sistem güncellemesi eski ana ekranı geri açarsa bu ana ekrana döner; bir şey bozulduysa ayarlarda kırmızı bir onarım satırı çıkar.
 
@@ -25,7 +28,9 @@ Ana ekranın internet izni yoktur: hiçbir şey göndermez, hiçbir şey indirme
 ## Dürüst olalım
 
 - Geliştirilen cihaz: **Xiaomi TV Stick 4K 2. nesil (MiTV-AFMU1), Google TV 14**. Başka modellerde denenmedi.
-- "Tüm ayarlar" ekranının buradaki sürümü derleniyor ve testlerden geçiyor, ama **gerçek cihazda henüz denenmedi**. Denendiğinde bu satır güncellenecek.
+- Ana ekran, kitaplık, ayarlar ve ekran koruyucu 30 Aralık 2026'da bu cihazda denendi. Buradaki kod, kişisel uygulama listesi dışında stick'te çalışanla aynıdır.
+- Kumandanın Netflix, YouTube ve Prime Video tuşları ağ üzerinden gönderilen tuşlarla denendi; **gerçek kumandanın düğmeleriyle henüz denenmedi**.
+- Ayarların bazı alt sayfaları (Wi-Fi şifresi, çözünürlük, güç menüsü gibi) Android'in kendi sayfalarıdır; onların görünümü değişmez.
 - **Temizle, uygulamaları hızlandırmaz.** Bellek dolduğunda ağırlaşan cihazı rahatlatır. Kapatılan uygulama bir sonraki açılışta biraz daha geç açılır.
 - Metinler Türkçe ve İngilizce tamdır. Öteki dillerde yeni ekranlar İngilizce görünür.
 
@@ -79,6 +84,13 @@ tools/disable.sh mi-stick/kurulum-sihirbazi.txt
 INPUT_KEY_SERVICE=1 launcher/build-and-install.sh
 ```
 
+<a id="ekran-koruyucu"></a>İstersen saati ekran koruyucu yap. İlk komut şu anki ayarı gösterir; geri dönmek istersen diye bir yere yaz:
+
+```bash
+tools/venv/bin/python -I tools/tv.py 'settings get secure screensaver_components'
+tools/venv/bin/python -I tools/tv.py 'settings put secure screensaver_components com.gathin.tvhome/.ClockDream'
+```
+
 **İş bitince USB hata ayıklamasını kapat** ve yetkilendirmeleri kaldır. Açık kalırsa ağındaki başka cihazlar stick'e bağlanmayı deneyebilir. Stick'i yeniden başlattıktan sonra kontrol et; `closed` demeli:
 
 ```bash
@@ -95,6 +107,12 @@ tools/restore.sh mi-stick/kurulum-sihirbazi.txt
 tools/restore.sh mi-stick/kapatilacaklar.txt
 ```
 
+Ekran koruyucuyu değiştirdiysen onu da geri al. Kurarken gördüğün ayar `null` ise bu komut yeter; başka bir değerse `settings put` ile o değeri geri yaz:
+
+```bash
+tools/venv/bin/python -I tools/tv.py 'settings delete secure screensaver_components'
+```
+
 Kumanda tuşu yardımcısı açıkken bu ana ekran kendini öne getirir. Tamamen dönmek için stick'te Ayarlar > Erişilebilirlik'ten yardımcıyı da kapat, ya da uygulamayı kaldır.
 
 ## Kendine göre ayarla
@@ -109,6 +127,8 @@ Her şey tek dosyada: [`launcher/app/src/main/res/values/config.xml`](launcher/a
 | `mirror_app` | Üst çubuktaki "Ekran yansıtma" düğmesinin açacağı uygulama |
 | `speed_test_app` | Ayarlar > Ağ bölümündeki hız testinin açacağı uygulama |
 | `columns` | Bir satırdaki uygulama sayısı |
+| `library_excluded_apps` | Uygulama kitaplığında görünmeyecek uygulamalar |
+| `clock_glow` | `true`: ekran koruyucudaki saatin arkasında yavaş bir renk parıltısı |
 
 Öteki anahtarların tamamı [cleanyourtv belgelerinde](https://github.com/Gathin23/cleanyourtv/blob/main/themes/README.md).
 
@@ -127,8 +147,10 @@ Eklenen ya da yeniden yazılan başlıca dosyalar:
 
 - `AllSettingsActivity`, `SettingsFocus`, `SettingsSky`: yeni ayarlar ekranı
 - `QuickSettingsActivity`: küçük ayarlar paneli
+- `ChoiceSheet`, `Notice`: seçim pencereleri ve bildirimler
 - `AppLibraryDialog`: uygulama kitaplığı
 - `MemoryCleaner`: Temizle
+- `ClockScene`, `SecondsRing`: saat ekran koruyucusu ve saniye halkası
 - `StockHomeWatch`, `InputKeyService`: güncelleme koruması
 - `Theme.TvHome` ve `inter_*`: Inter yazı tipi
 
@@ -143,7 +165,10 @@ Kod, Claude'un yardımıyla yazıldı.
 An ad-free home screen and a redesigned settings screen for the Xiaomi TV Stick, built on [cleanyourtv](https://github.com/Gathin23/cleanyourtv). It replaces the Google TV home screen. Packages are disabled, never uninstalled, and system updates keep working. The launcher has no internet permission.
 
 - Developed on the **Xiaomi TV Stick 4K 2nd gen (MiTV-AFMU1), Google TV 14**. Other models are untested.
-- The All settings screen in this version builds and passes its tests, but **has not run on a real device yet**.
+- The home screen, app library, settings and clock screensaver were tried on that stick on 30 December 2026. The code here is what runs on it, apart from a personal app list.
+- The remote's Netflix, YouTube and Prime Video keys were tried with key presses sent over the network, **not yet with the buttons of the real remote**.
+- Some pages under Settings (Wi-Fi password, resolution, the power menu) are Android's own and keep their look.
+- The screensaver is one clock inside a ring of 60 marks that counts the seconds. It has to be [selected with one command](#ekran-koruyucu).
 - "Clean up" closes background apps to free memory. It does not make apps faster.
 - **Order matters on this stick.** Check who owns the saved Wi-Fi network, disable the setup wizard (`setupwraith`), and only then replace the home screen. Rebooting with the Google TV home screen (`launcherx`) off and the wizard still on sent a similar Xiaomi device back to factory settings.
 

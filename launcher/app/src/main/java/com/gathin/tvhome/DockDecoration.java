@@ -19,6 +19,7 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
     private final Paint band = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
+    private final int bandAlpha, edgeAlpha;
 
     /** Extra band below the tiles for their names (always_show_names), in px. */
     private final float namesRoom;
@@ -56,9 +57,17 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
         this.evenPadding = evenPadding;
         this.bandVisible = bandVisible;
         band.setColor(translucent ? 0x8C121014 : (Math.round(opacity * 2.55f) << 24) | 0x141416);
+        bandAlpha = band.getAlpha();
         edge.setStyle(Paint.Style.STROKE);
         edge.setStrokeWidth(density);
         edge.setColor(lightGlass ? 0x38FFFFFF : translucent ? 0x26FFFFFF : 0x1FFFFFFF);
+        edgeAlpha = edge.getAlpha();
+    }
+
+    /** How strongly the band shows while the grid scrolls it off the top: gone before only a cut-off strip is left. */
+    static float presence(float top, float bottom) {
+        if (top >= 0) return 1f;
+        return Math.max(0f, Math.min(1f, (bottom / (bottom - top) - 0.3f) / 0.5f));
     }
 
     /** Concentric corners: the band's radius is the tiles' radius plus the band's padding around them. */
@@ -146,6 +155,10 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
             shaderTop = rect.top;
             shaderBottom = rect.bottom;
         }
+        float presence = presence(rect.top, rect.bottom);
+        if (presence == 0f) return;
+        band.setAlpha(Math.round(bandAlpha * presence));
+        edge.setAlpha(Math.round(edgeAlpha * presence));
         c.drawRoundRect(rect, radius, radius, band);
         c.drawRoundRect(rect, radius, radius, edge);
     }

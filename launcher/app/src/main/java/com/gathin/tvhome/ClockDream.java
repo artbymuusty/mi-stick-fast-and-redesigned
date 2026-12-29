@@ -3,7 +3,7 @@ package com.gathin.tvhome;
 import android.service.dreams.DreamService;
 
 /**
- * Screensaver: the launcher's thin clock and date on black, over a slow ambient glow (ClockScene).
+ * Screensaver: one clock on black, inside a ring that counts the seconds (ClockScene).
  * No network, no images: cheap enough for a 1 GB TV.
  */
 public class ClockDream extends DreamService {

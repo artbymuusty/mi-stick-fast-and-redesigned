@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the settings panel stands on: the page behind stays readable at the start and goes dark under the panel. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="0" android:startColor="#5902050D" android:centerColor="#C902050D"
+        android:centerX="0.62" android:endColor="#C902050D" />
+</shape>

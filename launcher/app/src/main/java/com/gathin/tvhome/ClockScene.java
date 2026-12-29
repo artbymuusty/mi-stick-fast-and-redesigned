@@ -26,14 +26,19 @@ import java.util.Random;
 import java.util.Set;
 
 /**
- * The clock screensaver's scene (layout dream_clock): the thin clock and date on black over a slow ambient
- * glow. Every minute the clock drifts to a new spot and the glow shifts colour, so nothing burns in; a
+ * The clock screensaver's scene (layout dream_clock): one clock in the middle of a black screen, in a ring that
+ * counts the seconds (SecondsRing), with a slow ambient glow behind it when clock_glow is on. Every minute the clock glides a little way around the
+ * middle and the glow shifts colour, so nothing burns in; a
  * ClockRefresh keeps its TextClocks current where Android would not.
  * Shared by ClockDream (the system screensaver) and ClockActivity (Home left idle).
  */
 final class ClockScene {
 
     private static final long MOVE_MS = 60_000L;
+    /** How long the clock takes to glide to its next spot: slow enough not to catch the eye. */
+    private static final long GLIDE_MS = 8_000L;
+    /** How far around the middle the clock wanders, as a share of the free room on that axis. */
+    private static final float WANDER = 0.16f;
     /** The glow's colour change: 16 steps over 8 s. Animated per frame it redrew the full-screen gradient ~480 times. */
     private static final int GLOW_STEPS = 16;
     private static final long GLOW_STEP_MS = 500L;
@@ -44,6 +49,7 @@ final class ClockScene {
     private final Random random = new Random();
     private final View content;
     private final ClockRefresh clockRefresh;
+    private final SecondsRing seconds;
     private final ImageView ambient;
     private final GradientDrawable glow;
     private int colorIndex;
@@ -82,6 +88,7 @@ final class ClockScene {
     ClockScene(View root) {
         content = root.findViewById(R.id.dreamContent);
         clockRefresh = new ClockRefresh(content);
+        seconds = root.findViewById(R.id.dreamSeconds);
         ambient = root.findViewById(R.id.dreamAmbient);
         glow = new GradientDrawable();
         glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);
@@ -101,12 +108,14 @@ final class ClockScene {
         handler.removeCallbacks(tick);
         handler.postDelayed(tick, MOVE_MS);
         clockRefresh.start();
+        seconds.start();
         if (wallpaperFile != null && !wallpaperShown) loadWallpaper();
     }
 
     void stop() {
         handler.removeCallbacksAndMessages(null);   // the tick and any glow steps still queued
         clockRefresh.stop();
+        seconds.stop();
         content.animate().cancel();
         wallpaperGeneration++;   // a decode still running must not attach its picture to a stopped scene
     }
@@ -236,19 +245,23 @@ final class ClockScene {
     }
 
     private void moveClock() {
-        content.animate().alpha(0f).setDuration(900).withLayer().withEndAction(() -> {
-            placeClock();
-            content.animate().alpha(1f).setDuration(1200).withLayer().start();
-        }).start();
+        View parent = (View) content.getParent();
+        content.animate()
+                .x(spot(parent.getWidth() - content.getWidth(), random.nextFloat()))
+                .y(spot(parent.getHeight() - content.getHeight(), random.nextFloat()))
+                .setDuration(GLIDE_MS).withLayer().start();
     }
 
-    /** A random spot that keeps the whole clock on screen, with the glow centred behind it. */
+    /** Where the clock starts on one axis: room is the free space there, pick a random number from 0 to 1. */
+    static float spot(int room, float pick) {
+        return Math.max(0, room) * (0.5f + WANDER * (pick - 0.5f));
+    }
+
+    /** A spot near the middle, with the glow centred behind it. */
     private void placeClock() {
         View parent = (View) content.getParent();
-        int maxX = Math.max(0, parent.getWidth() - content.getWidth());
-        int maxY = Math.max(0, parent.getHeight() - content.getHeight());
-        float x = maxX * (0.1f + 0.8f * random.nextFloat());
-        float y = maxY * (0.1f + 0.8f * random.nextFloat());
+        float x = spot(parent.getWidth() - content.getWidth(), random.nextFloat());
+        float y = spot(parent.getHeight() - content.getHeight(), random.nextFloat());
         content.setX(x);
         content.setY(y);
         if (parent.getWidth() > 0 && parent.getHeight() > 0) {

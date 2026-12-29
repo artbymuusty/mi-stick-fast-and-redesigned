@@ -1,7 +1,6 @@
 package com.gathin.tvhome;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -13,12 +12,12 @@ import android.provider.Settings;
 import android.view.View;
 import android.widget.TextView;
 import android.widget.LinearLayout;
-import android.widget.Toast;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 /** Remote-friendly settings owned by the launcher; system settings stay one row away. */
 public final class LauncherSettingsActivity extends Activity {
@@ -140,12 +139,10 @@ public final class LauncherSettingsActivity extends Activity {
             if (advancedEffects) {
                 setAdvanced(false);
             } else {
-                new AlertDialog.Builder(this)
-                        .setTitle(R.string.advanced_effects)
-                        .setMessage(R.string.advanced_effects_warning)
-                        .setPositiveButton(R.string.enable, (dialog, which) -> setAdvanced(true))
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .show();
+                ChoiceSheet.show(this, R.string.advanced_effects, R.string.advanced_effects_warning,
+                        new String[]{getString(R.string.enable), getString(android.R.string.cancel)}, -1, which -> {
+                            if (which == 0) setAdvanced(true);
+                        });
             }
         });
         openOnStartChoice = findViewById(R.id.openOnStartChoice);
@@ -206,46 +203,35 @@ public final class LauncherSettingsActivity extends Activity {
         // A theme with a single wallpaper.jpg offers that picture too (Config maps the choice back to it).
         File single = dir == null ? null : new File(dir, Config.WALLPAPER_NAME);
         if (single != null && single.isFile()) images.add(0, single);
-        String[] labels = new String[images.size() + 1];
+        int none = images.size(), theme = none + 1;
+        String[] labels = new String[theme + 1];
         for (int i = 0; i < images.size(); i++) labels[i] = images.get(i).getName();
-        labels[images.size()] = on.getString(R.string.wallpaper_none);
+        labels[none] = on.getString(R.string.wallpaper_none);
+        labels[theme] = on.getString(R.string.wallpaper_theme_default);
         String current = choices.getString(Config.WALLPAPER_CHOICE_KEY, null);
-        int checked = "none".equals(current) ? images.size()
-                : indexOf(images, current);
-        new AlertDialog.Builder(on)
-                .setTitle(R.string.wallpaper_label)
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
-                    dialog.dismiss();
-                    if (which == images.size()) {
-                        choices.edit().putString(Config.WALLPAPER_CHOICE_KEY, "none").apply();
-                    } else {
-                        choices.edit().putString(Config.WALLPAPER_CHOICE_KEY,
-                                images.get(which).getName()).apply();
-                    }
-                    changed(choices);
-                    Toast.makeText(on, R.string.wallpaper_applied, Toast.LENGTH_SHORT).show();
-                    done.run();
-                })
-                .setNeutralButton(R.string.wallpaper_theme_default, (dialog, which) -> {
-                    choices.edit().remove(Config.WALLPAPER_CHOICE_KEY).apply();
-                    changed(choices);
-                    done.run();
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        int checked = current == null ? theme : "none".equals(current) ? none : indexOf(images, current);
+        ChoiceSheet.show(on, R.string.wallpaper_label, R.string.all_wallpaper_hint, labels, checked, which -> {
+            if (which == theme) choices.edit().remove(Config.WALLPAPER_CHOICE_KEY).apply();
+            else choices.edit().putString(Config.WALLPAPER_CHOICE_KEY,
+                    which == none ? "none" : images.get(which).getName()).apply();
+            changed(choices);
+            Notice.show(on, R.string.wallpaper_applied, false);
+            done.run();
+        });
     }
 
     /** Off, then every app with a TV entry point by name. Saved at once; it is read on the next boot. */
     static void pickOpenOnStart(Activity on, SharedPreferences choices, Runnable done) {
         PackageManager pm = on.getPackageManager();
+        Map<String, String> names = Config.load(on).appLabels;
         List<String[]> apps = new ArrayList<>();
         Intent tv = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER);
         for (ResolveInfo r : pm.queryIntentActivities(tv, 0)) {
             String pkg = r.activityInfo.packageName;
-            if (pkg.equals(on.getPackageName())) continue;
+            if (pkg.equals(on.getPackageName()) || pkg.equals("com.android.tv.settings")) continue;
             boolean seen = false;
             for (String[] a : apps) seen |= a[1].equals(pkg);
-            if (!seen) apps.add(new String[]{r.loadLabel(pm).toString(), pkg});
+            if (!seen) apps.add(new String[]{names.getOrDefault(pkg, r.loadLabel(pm).toString()), pkg});
         }
         Collections.sort(apps, (a, b) -> a[0].compareToIgnoreCase(b[0]));
         String[] labels = new String[apps.size() + 1];
@@ -256,25 +242,22 @@ public final class LauncherSettingsActivity extends Activity {
             labels[i + 1] = apps.get(i)[0];
             if (apps.get(i)[1].equals(current)) checked = i + 1;
         }
-        new AlertDialog.Builder(on)
-                .setTitle(R.string.open_on_start_label)
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
-                    dialog.dismiss();
-                    if (which == 0) choices.edit().remove(OpenOnStart.KEY).apply();
-                    else {
-                        OpenOnStart.skipThisBoot(on);
-                        choices.edit().putString(OpenOnStart.KEY, apps.get(which - 1)[1]).apply();
-                    }
-                    done.run();
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        ChoiceSheet.show(on, R.string.open_on_start_label, R.string.all_open_on_start_hint, labels, checked, which -> {
+            if (which == 0) choices.edit().remove(OpenOnStart.KEY).apply();
+            else {
+                OpenOnStart.skipThisBoot(on);
+                choices.edit().putString(OpenOnStart.KEY, apps.get(which - 1)[1]).apply();
+            }
+            done.run();
+        });
     }
 
     /** The picked app's name, its package when it is gone, or Off. */
     static String openOnStartLabel(Context context, SharedPreferences choices) {
         String pkg = choices.getString(OpenOnStart.KEY, "");
         if (pkg.isEmpty()) return context.getString(R.string.off);
+        String given = Config.load(context).appLabels.get(pkg);
+        if (given != null) return given;
         try {
             PackageManager pm = context.getPackageManager();
             return pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString();
@@ -354,7 +337,7 @@ public final class LauncherSettingsActivity extends Activity {
         try {
             startActivity(intent);
         } catch (ActivityNotFoundException | SecurityException e) {
-            Toast.makeText(this, R.string.not_available, Toast.LENGTH_LONG).show();
+            Notice.show(this, R.string.not_available, true);
         }
     }
 }
