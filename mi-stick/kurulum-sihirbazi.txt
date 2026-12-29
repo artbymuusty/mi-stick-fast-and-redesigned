@@ -1,0 +1,4 @@
+# Google TV kurulum sihirbazı. Ana ekran değiştirilecekse Google TV ana ekranından ÖNCE kapatılır.
+# Önce Wi-Fi kaydına bak: tools/venv/bin/python -I tools/tv.py "dumpsys wifi" | grep -o 'cname=[^ ]*'
+# Kullandığın ağ com.google.android.tungsten.setupwraith'e aitse önce ağı unutup yeniden bağlan; yoksa Wi-Fi gider.
+com.google.android.tungsten.setupwraith

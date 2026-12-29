@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- All settings: a card with the state of one thing. Without an arrow it only tells, and the focus passes it by. -->
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="0dp"
+    android:layout_height="104dp"
+    android:layout_weight="1"
+    android:paddingStart="15dp"
+    android:paddingTop="13dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="13dp"
+    android:background="@drawable/pane_card_bg">
+
+    <ImageView
+        android:id="@+id/icon"
+        android:layout_width="25dp"
+        android:layout_height="25dp"
+        android:contentDescription="@null" />
+
+    <TextView
+        android:id="@+id/badge"
+        android:layout_width="wrap_content"
+        android:layout_height="24dp"
+        android:gravity="center"
+        android:paddingStart="7dp"
+        android:paddingEnd="7dp"
+        android:background="@drawable/pane_badge"
+        android:textColor="#FFFFFFFF"
+        android:textSize="13sp"
+        android:fontFamily="@string/font_display_bold"
+        android:includeFontPadding="false"
+        android:singleLine="true"
+        android:visibility="gone" />
+
+    <ProgressBar
+        android:id="@+id/meter"
+        style="@android:style/Widget.ProgressBar.Horizontal"
+        android:layout_width="match_parent"
+        android:layout_height="7dp"
+        android:layout_alignParentBottom="true"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="3dp"
+        android:max="1000"
+        android:progressDrawable="@drawable/settings_meter"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_above="@id/meter"
+        android:layout_alignWithParentIfMissing="true"
+        android:layout_marginEnd="18dp"
+        android:duplicateParentState="true"
+        android:textColor="@color/pane_value_text"
+        android:textSize="13.5sp"
+        android:fontFamily="@string/font_regular"
+        android:fontFeatureSettings="tnum"
+        android:ellipsize="end"
+        android:singleLine="true" />
+
+    <TextView
+        android:id="@+id/title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_above="@id/status"
+        android:layout_alignWithParentIfMissing="true"
+        android:layout_marginEnd="18dp"
+        android:textColor="#FFFFFFFF"
+        android:textSize="15.5sp"
+        android:fontFamily="@string/font_semibold"
+        android:letterSpacing="-0.012"
+        android:ellipsize="end"
+        android:singleLine="true" />
+
+    <ImageView
+        android:id="@+id/arrow"
+        android:layout_width="15dp"
+        android:layout_height="15dp"
+        android:layout_alignParentEnd="true"
+        android:layout_alignParentBottom="true"
+        android:layout_marginBottom="10dp"
+        android:duplicateParentState="true"
+        android:src="@drawable/ic_line_chevron"
+        android:tint="@color/pane_value_text"
+        android:contentDescription="@null"
+        android:visibility="gone" />
+</RelativeLayout>

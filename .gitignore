@@ -1,0 +1,17 @@
+tools/venv
+tools/adbkey/
+__pycache__/
+launcher/.gradle/
+launcher/build/
+launcher/app/build/
+launcher/local.properties
+# Kendi cihazının dökümleri (seri numarası, Wi-Fi adı, hesap) bilgisayarında kalsın.
+yedek/
+backup/
+shots/
+work/
+*.apk
+*.aab
+*.jks
+*.keystore
+.DS_Store

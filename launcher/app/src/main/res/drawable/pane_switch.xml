@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An on/off switch: activated is on. On the blue of a focused row it turns white. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:state_activated="true">
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="#FFFFFFFF" />
+                    <corners android:radius="12dp" />
+                </shape>
+            </item>
+            <item android:width="20dp" android:height="20dp" android:gravity="center_vertical|end"
+                android:left="2dp" android:right="2dp">
+                <shape android:shape="oval">
+                    <solid android:color="#FF1F5DF0" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item android:state_focused="true">
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="#FF0B2F9C" />
+                    <corners android:radius="12dp" />
+                </shape>
+            </item>
+            <item android:width="20dp" android:height="20dp" android:gravity="center_vertical|start"
+                android:left="2dp" android:right="2dp">
+                <shape android:shape="oval">
+                    <solid android:color="#FFE4E9F3" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item android:state_activated="true">
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="#FF1F6BFF" />
+                    <corners android:radius="12dp" />
+                </shape>
+            </item>
+            <item android:width="20dp" android:height="20dp" android:gravity="center_vertical|end"
+                android:left="2dp" android:right="2dp">
+                <shape android:shape="oval">
+                    <solid android:color="#FFFFFFFF" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item>
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="#FF5A6780" />
+                    <corners android:radius="12dp" />
+                </shape>
+            </item>
+            <item android:width="20dp" android:height="20dp" android:gravity="center_vertical|start"
+                android:left="2dp" android:right="2dp">
+                <shape android:shape="oval">
+                    <solid android:color="#FFE4E9F3" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+</selector>

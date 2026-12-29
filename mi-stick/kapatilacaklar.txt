@@ -1,0 +1,33 @@
+# Xiaomi TV Stick 4K 2. nesil (MiTV-AFMU1), Google TV 14
+# Hiçbiri silinmez, yalnızca kapatılır. Geri almak: tools/restore.sh mi-stick/kapatilacaklar.txt
+# Kaynak: cleanyourtv, examples/xiaomi-mitv-afmu1/debloat.txt (daha uzun liste ve notları orada).
+# Kullandığın bir şey varsa satırının başına # koy.
+#
+# BİLEREK AÇIK BIRAKILANLAR
+#   Sistem güncellemesi              com.xiaomi.mitv.updateservice
+#   Chromecast, Miracast, Mi paylaşım com.google.android.apps.mediashell, com.xiaomi.wfdsinkhelperservice,
+#                                    com.xiaomi.mitv.smartshare, com.xiaomi.mi_connect_service
+#   Sesli arama, telefondan kumanda  com.google.android.katniss, com.google.android.tv.remote.service
+#   Netflix oturumu                  com.netflix.tokenmanager
+
+# Takip ve geri bildirim
+com.miui.tv.analytics
+com.xiaomi.statistic
+com.xiaomi.tvqs.overseas.y24
+com.google.android.feedback
+com.android.tv.feedbackconsent
+
+# Xiaomi reklam, öneri ve otomatik uygulama yükleme
+com.mitv.tvhome.atv
+com.mitv.tvhome.michannel
+com.mitv.tvhome.mitvplus
+com.mitv.tvhome.oemtab
+com.xm.webcontent
+android.autoinstalls.config.soc.amlogic
+
+# Çoğu evde kullanılmayan hazır uygulama ve servisler
+com.google.android.youtube.tvmusic
+com.google.android.play.games
+com.mitv.videoplayer
+com.android.printspooler
+com.android.health.connect.backuprestore

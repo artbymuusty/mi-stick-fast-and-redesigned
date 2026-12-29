@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The row under the tiles: the App library pill and, to its right, the Edit pill that turns reorder mode on and
+     off; Clean up stands alone in the corner. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="84dp"
+    android:clipChildren="false">
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:clipChildren="false"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/btnLibrary"
+            style="@style/TopButton"
+            android:layout_marginStart="0dp"
+            android:drawableStart="@drawable/ic_apps_pill"
+            android:text="@string/app_library" />
+
+        <TextView
+            android:id="@+id/btnEdit"
+            style="@style/TopButton"
+            android:layout_marginStart="12dp"
+            android:drawableStart="@drawable/ic_edit"
+            android:text="@string/edit_home" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/btnClean"
+        style="@style/TopButton"
+        android:layout_gravity="center_vertical|end"
+        android:layout_marginStart="0dp"
+        android:layout_marginEnd="13dp"
+        android:drawableStart="@drawable/ic_clean_pill"
+        android:text="@string/clean" />
+</FrameLayout>

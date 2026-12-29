@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mirror_app pill, added to the top bar in MainActivity. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/btnMirror"
+    style="@style/TopButton"
+    android:maxWidth="220dp"
+    android:singleLine="true"
+    android:ellipsize="end"
+    android:text="@string/screen_mirroring"
+    android:drawableStart="@drawable/ic_mirror"
+    android:nextFocusDown="@+id/grid" />
